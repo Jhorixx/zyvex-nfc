@@ -1,0 +1,106 @@
+:root {
+  --bg: #0d0f12;
+  --surface: #15181e;
+  --surface-2: #1e232c;
+  --text: #f3f4f6;
+  --muted: #9ca3af;
+  --accent: #6366f1;
+  --border: rgba(255, 255, 255, 0.08);
+}
+
+/* Pre-made Themes */
+body.theme-dark-minimal {
+  --bg: #0d0f12;
+  --surface: #15181e;
+  --surface-2: #1f242d;
+  --text: #f3f4f6;
+  --muted: #9ca3af;
+  --border: rgba(255, 255, 255, 0.08);
+}
+
+body.theme-cyberpunk {
+  --bg: #060711;
+  --surface: #0e1022;
+  --surface-2: #171a36;
+  --text: #e0faff;
+  --muted: #7dd3fc;
+  --border: rgba(0, 240, 255, 0.2);
+}
+
+body.theme-glass {
+  --bg: #111827;
+  --surface: rgba(255, 255, 255, 0.07);
+  --surface-2: rgba(255, 255, 255, 0.12);
+  --text: #ffffff;
+  --muted: #cbd5e1;
+  --border: rgba(255, 255, 255, 0.16);
+}
+
+body.theme-cream {
+  --bg: #f6f3ec;
+  --surface: #ffffff;
+  --surface-2: #efeae0;
+  --text: #1c1917;
+  --muted: #57534e;
+  --border: rgba(28, 25, 23, 0.1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  min-height: 100vh;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.zyvex-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(14px);
+}
+
+.zyvex-input {
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.65rem;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+
+.zyvex-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.zyvex-btn-accent {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.zyvex-btn-accent:hover {
+  filter: brightness(1.08);
+}
+
+/* Pre-made Layouts */
+.layout-centered .profile-header-meta {
+  text-align: center;
+  align-items: center;
+}
+
+.layout-left .profile-header-meta {
+  text-align: left;
+  align-items: flex-start;
+}
+
+.layout-bento .sections-stack {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}

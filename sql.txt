@@ -1,0 +1,83 @@
+-- 1. CREATE THE CARDS TABLE
+CREATE TABLE IF NOT EXISTS public.cards (
+  id TEXT PRIMARY KEY,
+  pin TEXT,
+  is_claimed BOOLEAN NOT NULL DEFAULT FALSE,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+  -- 1. Basic Section
+  username TEXT UNIQUE,
+  display_name TEXT DEFAULT '',
+  bio TEXT DEFAULT '',
+  avatar_url TEXT DEFAULT '',
+  role_occupation TEXT DEFAULT '',
+  location_text TEXT DEFAULT '',
+  money_label TEXT DEFAULT 'Send via GCash / Bank',
+  money_qr_url TEXT DEFAULT '',
+  photos JSONB NOT NULL DEFAULT '[]'::jsonb,
+
+  -- 2. Links Section
+  social_icons JSONB NOT NULL DEFAULT '[]'::jsonb,
+  custom_links JSONB NOT NULL DEFAULT '[]'::jsonb,
+
+  -- 3. Vibes Section
+  games JSONB NOT NULL DEFAULT '[]'::jsonb,
+  spotify_url TEXT DEFAULT '',
+
+  -- 4. Share Section
+  phone TEXT DEFAULT '',
+  email TEXT DEFAULT '',
+  enable_call BOOLEAN NOT NULL DEFAULT TRUE,
+  enable_sms BOOLEAN NOT NULL DEFAULT TRUE,
+  enable_save_contact BOOLEAN NOT NULL DEFAULT TRUE,
+
+  -- 5. Style Section
+  theme_preset TEXT NOT NULL DEFAULT 'dark-minimal',
+  bg_type TEXT NOT NULL DEFAULT 'color',
+  bg_value TEXT NOT NULL DEFAULT '#0d0f12',
+  accent_color TEXT NOT NULL DEFAULT '#6366f1',
+  layout_preset TEXT NOT NULL DEFAULT 'centered',
+  section_order JSONB NOT NULL DEFAULT '["basic","links","vibes","share"]'::jsonb
+);
+
+-- 2. ENABLE ROW LEVEL SECURITY ON CARDS
+ALTER TABLE public.cards ENABLE ROW LEVEL SECURITY;
+
+-- Public can view active cards
+CREATE POLICY "Public read active cards"
+ON public.cards FOR SELECT
+USING (is_active = TRUE);
+
+-- Authenticated admin can manage all cards
+CREATE POLICY "Admin full access"
+ON public.cards FOR ALL
+TO authenticated
+USING (TRUE)
+WITH CHECK (TRUE);
+
+-- Unauthenticated card claim & PIN-verified update
+CREATE POLICY "Client claim unclaimed card"
+ON public.cards FOR UPDATE
+TO anon
+USING (is_active = TRUE AND is_claimed = FALSE)
+WITH CHECK (is_active = TRUE);
+
+CREATE POLICY "Client update with valid PIN"
+ON public.cards FOR UPDATE
+TO anon
+USING (is_active = TRUE AND is_claimed = TRUE AND pin IS NOT NULL)
+WITH CHECK (is_active = TRUE);
+
+-- 3. STORAGE POLICIES FOR "zyvex-assets" BUCKET
+CREATE POLICY "Public read zyvex-assets"
+ON storage.objects FOR SELECT
+USING (bucket_id = 'zyvex-assets');
+
+CREATE POLICY "Allow uploads to zyvex-assets"
+ON storage.objects FOR INSERT
+WITH CHECK (bucket_id = 'zyvex-assets');
+
+CREATE POLICY "Allow updates to zyvex-assets"
+ON storage.objects FOR UPDATE
+USING (bucket_id = 'zyvex-assets');

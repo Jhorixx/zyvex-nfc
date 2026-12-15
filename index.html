@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZYVEX Card</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="theme-dark-minimal layout-centered px-4 py-6">
+  <div class="max-w-md mx-auto space-y-4">
+    <!-- Top Bar -->
+    <div class="flex items-center justify-between">
+      <a href="https://zzyvex.netlify.app" class="font-mono font-extrabold tracking-widest text-lg" style="color: var(--accent);">
+        ZYVEX
+      </a>
+      <button id="unlockEditBtn" type="button" class="zyvex-card px-3 py-1.5 rounded-full text-xs font-semibold hidden">
+        <i class="fa-solid fa-lock mr-1"></i> Edit Card
+      </button>
+    </div>
+
+    <!-- Loading / Error -->
+    <div id="statusBox" class="zyvex-card rounded-2xl p-6 text-center text-sm">
+      Loading card...
+    </div>
+
+    <!-- First-Time 4-Digit PIN Activation -->
+    <div id="claimBox" class="zyvex-card rounded-2xl p-6 space-y-3 hidden">
+      <h1 class="text-lg font-bold">Activate Your ZYVEX Card</h1>
+      <p class="text-xs" style="color: var(--muted);">Set a 4-digit PIN to claim this card and protect your edits.</p>
+      <input id="claimPin" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN (e.g. 1234)" class="zyvex-input text-center tracking-widest font-mono" />
+      <input id="claimPinConfirm" type="password" inputmode="numeric" maxlength="4" placeholder="Confirm 4-digit PIN" class="zyvex-input text-center tracking-widest font-mono" />
+      <button id="claimSubmitBtn" type="button" class="w-full py-2.5 rounded-xl text-sm font-bold zyvex-btn-accent">
+        Claim &amp; Setup Card
+      </button>
+      <p id="claimMsg" class="text-xs text-rose-400"></p>
+    </div>
+
+    <!-- PIN Prompt Modal for Editing -->
+    <div id="pinModal" class="fixed inset-0 z-40 bg-black/75 flex items-center justify-center p-4 hidden">
+      <div class="zyvex-card rounded-2xl p-5 w-full max-w-xs space-y-3">
+        <h3 class="font-bold text-sm">Enter 4-Digit PIN</h3>
+        <input id="unlockPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="zyvex-input text-center tracking-widest font-mono" />
+        <div class="flex gap-2">
+          <button id="pinCancelBtn" type="button" class="flex-1 py-2 rounded-xl text-xs bg-white/10">Cancel</button>
+          <button id="pinVerifyBtn" type="button" class="flex-1 py-2 rounded-xl text-xs font-bold zyvex-btn-accent">Unlock</button>
+        </div>
+        <p id="pinError" class="text-xs text-rose-400"></p>
+      </div>
+    </div>
+
+    <!-- GCash / Bank QR Modal -->
+    <div id="moneyModal" class="fixed inset-0 z-40 bg-black/75 flex items-center justify-center p-4 hidden">
+      <div class="zyvex-card rounded-2xl p-5 w-full max-w-xs text-center space-y-3">
+        <h3 id="moneyModalTitle" class="font-bold text-base">Payment QR</h3>
+        <img id="moneyModalImg" src="" alt="Payment QR" class="w-56 h-56 mx-auto rounded-xl object-contain bg-white p-2" />
+        <button id="closeMoneyModal" type="button" class="w-full py-2 rounded-xl text-xs font-semibold zyvex-btn-accent">Close</button>
+      </div>
+    </div>
+
+    <!-- Public Card Preview -->
+    <article id="cardPreview" class="zyvex-card rounded-3xl overflow-hidden space-y-5 p-5 hidden">
+      <div id="bannerBox" class="relative h-32 rounded-2xl overflow-hidden" style="background: var(--surface-2);">
+        <img id="bgImgPreview" src="" alt="" class="w-full h-full object-cover hidden" />
+      </div>
+
+      <div class="profile-header-meta flex flex-col -mt-14 px-1">
+        <img id="avatarPreview" src="" alt="Avatar" class="w-24 h-24 rounded-2xl object-cover border-4" style="border-color: var(--surface); background: var(--surface-2);" />
+        <h1 id="displayNamePreview" class="text-xl font-extrabold mt-2"></h1>
+        <p id="usernamePreview" class="text-xs font-mono" style="color: var(--muted);"></p>
+        <p id="roleLocationPreview" class="text-xs font-medium mt-1" style="color: var(--accent);"></p>
+        <p id="bioPreview" class="text-sm mt-2 leading-relaxed"></p>
+      </div>
+
+      <div class="sections-stack space-y-4">
+        <!-- Section: Basic (Money QR + Photos) -->
+        <section data-sec="basic" class="space-y-3">
+          <button id="openMoneyBtn" type="button" class="w-full py-2.5 px-4 rounded-xl text-sm font-bold zyvex-btn-accent hidden">
+            <i class="fa-solid fa-qrcode mr-2"></i><span id="moneyBtnLabel">Send via GCash / Bank</span>
+          </button>
+          <div id="photosGrid" class="grid grid-cols-2 gap-2"></div>
+        </section>
+
+        <!-- Section: Links -->
+        <section data-sec="links" class="space-y-3">
+          <div id="socialIconsRow" class="flex flex-wrap gap-2"></div>
+          <div id="customLinksList" class="space-y-2"></div>
+        </section>
+
+        <!-- Section: Vibes -->
+        <section data-sec="vibes" class="space-y-3">
+          <div id="gamesList" class="grid grid-cols-2 gap-2"></div>
+          <div id="spotifyBox"></div>
+        </section>
+
+        <!-- Section: Share -->
+        <section data-sec="share" class="grid grid-cols-2 gap-2">
+          <a id="callAction" href="#" class="py-2.5 px-3 rounded-xl text-center text-xs font-bold zyvex-card hidden">
+            <i class="fa-solid fa-phone mr-1"></i> Call
+          </a>
+          <a id="smsAction" href="#" class="py-2.5 px-3 rounded-xl text-center text-xs font-bold zyvex-card hidden">
+            <i class="fa-solid fa-comment-dots mr-1"></i> Message
+          </a>
+          <button id="saveContactBtn" type="button" class="col-span-2 py-2.5 px-4 rounded-xl text-sm font-bold zyvex-btn-accent hidden">
+            <i class="fa-solid fa-address-card mr-2"></i> Save Contact
+          </button>
+        </section>
+      </div>
+    </article>
+
+    <!-- 5-Tab Client Setup Editor -->
+    <form id="editorForm" class="zyvex-card rounded-3xl p-5 space-y-4 hidden">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-base">Setup Your Card</h2>
+        <button id="exitEditorBtn" type="button" class="text-xs underline" style="color: var(--muted);">Back to Card</button>
+      </div>
+
+      <!-- 5 Tabs -->
+      <div class="grid grid-cols-5 gap-1 p-1 rounded-xl" style="background: var(--surface-2);">
+        <button type="button" data-tab="basic" class="tab-trigger py-1.5 rounded-lg text-[11px] font-bold zyvex-btn-accent">Basic</button>
+        <button type="button" data-tab="links" class="tab-trigger py-1.5 rounded-lg text-[11px] font-semibold">Links</button>
+        <button type="button" data-tab="vibes" class="tab-trigger py-1.5 rounded-lg text-[11px] font-semibold">Vibes</button>
+        <button type="button" data-tab="share" class="tab-trigger py-1.5 rounded-lg text-[11px] font-semibold">Share</button>
+        <button type="button" data-tab="style" class="tab-trigger py-1.5 rounded-lg text-[11px] font-semibold">Style</button>
+      </div>
+
+      <!-- 1. Basic -->
+      <div data-panel="basic" class="tab-panel space-y-3">
+        <label class="block text-xs font-semibold">Profile Image
+          <input id="fAvatarFile" type="file" accept="image/*" class="zyvex-input mt-1" />
+        </label>
+        <input id="fUsername" type="text" placeholder="Username (e.g. eric_dev)" class="zyvex-input" />
+        <input id="fDisplayName" type="text" placeholder="Display Name" class="zyvex-input" />
+        <textarea id="fBio" rows="2" placeholder="Bio" class="zyvex-input"></textarea>
+        <input id="fRole" type="text" placeholder="Role / Occupation (Optional)" class="zyvex-input" />
+        <input id="fLocation" type="text" placeholder="Location (Optional)" class="zyvex-input" />
+        <label class="block text-xs font-semibold">Gallery Photos (up to 4)
+          <input id="fPhotosFiles" type="file" accept="image/*" multiple class="zyvex-input mt-1" />
+        </label>
+        <input id="fMoneyLabel" type="text" placeholder="Money Button Label (e.g. Pay via GCash)" class="zyvex-input" />
+        <label class="block text-xs font-semibold">GCash / Bank QR Image
+          <input id="fMoneyQrFile" type="file" accept="image/*" class="zyvex-input mt-1" />
+        </label>
+      </div>
+
+      <!-- 2. Links (5 Social Icons + Custom Links) -->
+      <div data-panel="links" class="tab-panel space-y-3 hidden">
+        <p class="text-xs font-semibold">5 Social Icons (Under Bio)</p>
+        <div id="socialInputs" class="space-y-2"></div>
+        <p class="text-xs font-semibold pt-2">Custom Links</p>
+        <div id="customLinksInputs" class="space-y-2"></div>
+        <button id="addCustomLinkBtn" type="button" class="w-full py-2 rounded-xl text-xs font-semibold bg-white/10">+ Add Link</button>
+      </div>
+
+      <!-- 3. Vibes (Up to 6 Games + Spotify) -->
+      <div data-panel="vibes" class="tab-panel space-y-3 hidden">
+        <p class="text-xs font-semibold">Game Accounts (Up to 6)</p>
+        <div id="gamesInputs" class="space-y-2"></div>
+        <button id="addGameBtn" type="button" class="w-full py-2 rounded-xl text-xs font-semibold bg-white/10">+ Add Game</button>
+        <input id="fSpotify" type="url" placeholder="Spotify Track / Playlist Link" class="zyvex-input" />
+      </div>
+
+      <!-- 4. Share -->
+      <div data-panel="share" class="tab-panel space-y-3 hidden">
+        <input id="fPhone" type="tel" placeholder="Phone Number (e.g. +639...)" class="zyvex-input" />
+        <input id="fEmail" type="email" placeholder="Email Address" class="zyvex-input" />
+        <label class="flex items-center gap-2 text-xs"><input id="fEnableCall" type="checkbox" /> Enable Call Button</label>
+        <label class="flex items-center gap-2 text-xs"><input id="fEnableSms" type="checkbox" /> Enable Message Button</label>
+        <label class="flex items-center gap-2 text-xs"><input id="fEnableSave" type="checkbox" /> Enable Save Contact (.vcf)</label>
+      </div>
+
+      <!-- 5. Style (Theme, BG Color/Cropped Image, Layout & Section Order) -->
+      <div data-panel="style" class="tab-panel space-y-3 hidden">
+        <select id="fTheme" class="zyvex-input">
+          <option value="dark-minimal">Theme: Dark Minimal</option>
+          <option value="cyberpunk">Theme: Neon Cyber</option>
+          <option value="glass">Theme: Frosted Glass</option>
+          <option value="cream">Theme: Warm Cream</option>
+        </select>
+
+        <select id="fLayout" class="zyvex-input">
+          <option value="centered">Layout: Centered</option>
+          <option value="left">Layout: Left Aligned</option>
+          <option value="bento">Layout: Bento Stack</option>
+        </select>
+
+        <div class="grid grid-cols-2 gap-2">
+          <label class="text-xs">Accent Color
+            <input id="fAccent" type="color" value="#6366f1" class="zyvex-input h-10 p-1 mt-1" />
+          </label>
+          <label class="text-xs">BG Color
+            <input id="fBgColor" type="color" value="#0d0f12" class="zyvex-input h-10 p-1 mt-1" />
+          </label>
+        </div>
+
+        <select id="fBgType" class="zyvex-input">
+          <option value="color">Background: Solid Color</option>
+          <option value="image">Background: Cropped Image</option>
+        </select>
+
+        <label class="block text-xs font-semibold">Upload &amp; Crop Background Image
+          <input id="fBgFile" type="file" accept="image/*" class="zyvex-input mt-1" />
+        </label>
+
+        <div class="space-y-1.5 pt-1">
+          <p class="text-xs font-semibold">Section Order</p>
+          <div id="orderControls" class="space-y-1.5"></div>
+        </div>
+      </div>
+
+      <button type="submit" class="w-full py-3 rounded-xl text-sm font-bold zyvex-btn-accent">
+        Save Changes
+      </button>
+      <p id="saveStatus" class="text-xs text-center"></p>
+    </form>
+  </div>
+
+  <script type="module" src="js/card-app.js"></script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZYVEX // Admin Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body class="zyvex-admin-body px-4 py-6 sm:px-6">
+  <div class="max-w-5xl mx-auto space-y-6">
+    <!-- Top Tech Header -->
+    <header class="tech-panel tech-panel--glow px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-black border border-cyan-400/30 flex items-center justify-center font-mono-tech font-black text-lg text-cyan-400">
+          Z
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="font-mono-tech font-extrabold tracking-wider text-base sm:text-lg">ZYVEX // CORE ADMIN</h1>
+            <span class="status-pill pill-cyan font-mono-tech">v1.0</span>
+          </div>
+          <p class="font-mono-tech text-xs text-slate-400">https://zzyvex.netlify.app</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <span id="activeShardBadge" class="status-pill pill-ok font-mono-tech">
+          <i class="fa-solid fa-database text-[10px]"></i>
+          <span id="activeShardLabel">db-primary</span>
+        </span>
+        <button id="logoutBtn" type="button" class="btn-tech-ghost px-3.5 py-2 rounded-xl text-xs font-semibold hidden">
+          <i class="fa-solid fa-right-from-bracket mr-1.5"></i>Sign Out
+        </button>
+      </div>
+    </header>
+
+    <!-- Config Warning Banner (Shown only if keys are missing) -->
+    <div id="configWarning" class="tech-panel border-rose-500/40 p-4 text-xs font-mono-tech text-rose-300 hidden">
+      CONFIG_ERROR: Open <strong>js/config.js</strong> and verify <code>PRIMARY_DB.url</code> and <code>PRIMARY_DB.anonKey</code>.
+    </div>
+
+    <!-- Admin Login View -->
+    <section id="adminLoginFormWrap" class="max-w-md mx-auto pt-6">
+      <form id="adminLoginForm" class="tech-panel tech-panel--glow p-6 space-y-4">
+        <div class="space-y-1">
+          <span class="font-mono-tech text-[11px] uppercase tracking-widest text-cyan-400">Authentication Required</span>
+          <h2 class="text-xl font-bold">Operator Sign In</h2>
+          <p class="text-xs text-slate-400">Sign in using the Admin user you created in Supabase Authentication.</p>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-mono-tech text-slate-400 mb-1">ADMIN_EMAIL</label>
+            <input id="adminEmail" type="email" required placeholder="admin@zyvex.local" class="tech-input font-mono-tech" />
+          </div>
+          <div>
+            <label class="block text-xs font-mono-tech text-slate-400 mb-1">PASSKEY</label>
+            <input id="adminPassword" type="password" required placeholder="••••••••••••" class="tech-input font-mono-tech" />
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl text-sm btn-tech-primary">
+          <i class="fa-solid fa-terminal mr-2"></i>Initialize Session
+        </button>
+        <p id="adminAuthMsg" class="text-xs font-mono-tech text-rose-400"></p>
+      </form>
+    </section>
+
+    <!-- Admin Main Console -->
+    <main id="adminDashboard" class="space-y-6 hidden">
+      <!-- Top Row: Mint / Re-Link + Generated Payload -->
+      <div class="grid lg:grid-cols-12 gap-6">
+        <!-- Mint & Crash Re-Link -->
+        <section class="lg:col-span-7 tech-panel p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-white/10 pb-3">
+            <div>
+              <span class="font-mono-tech text-[11px] uppercase tracking-widest text-cyan-400">01 // Provisioning</span>
+              <h2 class="text-base font-bold">Auto-Mint or Crash Re-Link</h2>
+            </div>
+            <span class="font-mono-tech text-[11px] text-slate-400">NTAG213 + QR</span>
+          </div>
+
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Click <strong class="text-slate-200">Auto-Generate Card</strong> to create a new permanent ID, or enter an existing Card ID below to re-link and reset a card after a crash or migration.
+          </p>
+
+          <div class="space-y-2.5">
+            <label class="block font-mono-tech text-[11px] text-slate-400">EXISTING_CARD_ID (OPTIONAL FOR RE-LINK)</label>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input id="customOrCrashId" type="text" placeholder="Leave blank for auto ID (e.g. zv-k92m4x)" class="tech-input font-mono-tech flex-1" />
+              <button id="createCardBtn" type="button" class="btn-tech-primary px-5 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap">
+                <i class="fa-solid fa-plus-circle mr-1.5"></i>Auto-Generate Card
+              </button>
+            </div>
+          </div>
+
+          <p id="mintStatusMsg" class="font-mono-tech text-xs text-rose-400"></p>
+
+          <div class="p-3.5 rounded-xl bg-black/50 border border-white/5 font-mono-tech text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
+            <span>LOCK_PROTOCOL: <strong class="text-slate-200">STATIC URL + 4-DIGIT PIN</strong></span>
+            <span>TARGET: <strong class="text-cyan-400">zzyvex.netlify.app/?id=...</strong></span>
+          </div>
+        </section>
+
+        <!-- Generated Link & QR Output -->
+        <section class="lg:col-span-5 tech-panel tech-panel--glow p-5 flex flex-col justify-between space-y-4">
+          <div class="flex items-center justify-between border-b border-white/10 pb-3">
+            <div>
+              <span class="font-mono-tech text-[11px] uppercase tracking-widest text-cyan-400">02 // Payload Output</span>
+              <h2 class="text-base font-bold">NFC Link &amp; Fallback QR</h2>
+            </div>
+            <button id="clearOutputBtn" type="button" class="btn-tech-ghost px-2.5 py-1 rounded-lg text-[11px] font-mono-tech text-rose-300 hidden" title="Clear current QR preview">
+              <i class="fa-solid fa-xmark mr-1"></i>Clear QR
+            </button>
+          </div>
+
+          <div id="generatedEmptyState" class="py-8 text-center font-mono-tech text-xs text-slate-500 border border-dashed border-white/10 rounded-xl">
+            NO_ACTIVE_PAYLOAD<br />Generate or re-link a card to output URL &amp; QR.
+          </div>
+
+          <div id="generatedResult" class="space-y-3.5 hidden">
+            <div class="p-3 rounded-xl bg-black/60 border border-white/10 font-mono-tech text-xs space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-slate-400">ID:</span>
+                <span id="outCardId" class="text-cyan-300 font-bold"></span>
+              </div>
+              <div class="break-all">
+                <span class="text-slate-400 block mb-0.5">PERMANENT_URL:</span>
+                <span id="outCardUrl" class="text-slate-100"></span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-4">
+              <div id="qrBox" class="bg-white p-2.5 rounded-xl shrink-0"></div>
+              <div class="flex flex-col gap-2 flex-1">
+                <button id="copyLinkBtn" type="button" class="btn-tech-ghost w-full py-2 px-3 rounded-xl text-xs font-semibold">
+                  <i class="fa-regular fa-copy mr-1.5"></i>Copy Link
+                </button>
+                <button id="downloadQrBtn" type="button" class="btn-tech-primary w-full py-2 px-3 rounded-xl text-xs">
+                  <i class="fa-solid fa-download mr-1.5"></i>Download QR PNG
+                </button>
+                <button id="deleteCurrentCardBtn" type="button" class="btn-tech-ghost w-full py-2 px-3 rounded-xl text-xs font-semibold text-rose-400 border-rose-500/30 hover:border-rose-500/60">
+                  <i class="fa-solid fa-trash-can mr-1.5"></i>Delete This Card
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Database Shards Panel -->
+      <section class="tech-panel p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+          <div>
+            <span class="font-mono-tech text-[11px] uppercase tracking-widest text-cyan-400">03 // Storage Routing</span>
+            <h2 class="text-base font-bold">Supabase Database Shards</h2>
+          </div>
+          <span class="font-mono-tech text-[11px] text-slate-400">HOT-SWAP WITHOUT REDEPLOY</span>
+        </div>
+
+        <div class="grid sm:grid-cols-3 gap-2.5">
+          <input id="shardIdInput" type="text" placeholder="Shard ID (e.g. db-shard-02)" class="tech-input font-mono-tech" />
+          <input id="shardUrlInput" type="url" placeholder="https://xxxx.supabase.co" class="tech-input font-mono-tech" />
+          <input id="shardKeyInput" type="text" placeholder="Supabase Publishable / Anon Key" class="tech-input font-mono-tech" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <button id="addShardBtn" type="button" class="btn-tech-primary px-4 py-2.5 rounded-xl text-xs">
+            <i class="fa-solid fa-server mr-1.5"></i>Save &amp; Activate Shard
+          </button>
+          <span class="font-mono-tech text-[11px] text-slate-400">New cards route to active shard; existing cards keep their mapped shard.</span>
+        </div>
+
+        <div id="shardList" class="grid sm:grid-cols-2 gap-2 pt-1"></div>
+      </section>
+
+      <!-- Registered Cards Registry -->
+      <section class="tech-panel p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+          <div>
+            <span class="font-mono-tech text-[11px] uppercase tracking-widest text-cyan-400">04 // Card Registry</span>
+            <h2 class="text-base font-bold">Provisioned ZYVEX Cards</h2>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <input id="cardSearchInput" type="text" placeholder="Filter ID or @handle..." class="tech-input font-mono-tech py-1.5 text-xs w-44 sm:w-56" />
+            <button id="refreshCardsBtn" type="button" class="btn-tech-ghost px-3 py-1.5 rounded-xl text-xs font-semibold">
+              <i class="fa-solid fa-rotate-right mr-1"></i>Sync
+            </button>
+          </div>
+        </div>
+
+        <div id="cardsTable" class="space-y-2.5"></div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="js/admin-app.js"></script>
+</body>
+</html>
